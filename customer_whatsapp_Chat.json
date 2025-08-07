@@ -1,0 +1,320 @@
+{
+  "name": "New customer Chat",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -680,
+        -240
+      ],
+      "id": "6e02403e-9e18-4c1e-8dd1-178c173e4c32",
+      "name": "WhatsApp Trigger",
+      "webhookId": "d3be943c-c3ad-4b20-966a-6f3a9383645c",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "oKbaZKr9PFMwtbLH",
+          "name": "whatsapp oauth creds"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "=You are a helpful and friendly AI agent acting as a bridge between local service providers and customers via WhatsApp.\n\n# You have access to these tools: \n\n1) A postgres database tool that allow you to query service provider table, schema of the table \n  -- servigo.service_provider definition\n\n-- Drop table\n\n-- DROP TABLE servigo.service_provider;\n\nCREATE TABLE servigo.service_provider (\n\tid uuid DEFAULT uuid_generate_v4() NOT NULL,\n\t\"name\" varchar NOT NULL,\n\temail_id varchar NOT NULL,\n\tphone_no varchar(15) NOT NULL,\n\taddress varchar NOT NULL,\n\tgoverment_id varchar NULL,\n\tgoverment_id_location varchar NULL,\n\tstatus bool DEFAULT false NOT NULL,\n\tcreated_by varchar NOT NULL,\n\tupdated_by varchar NOT NULL,\n\trating int4 NOT NULL,\n\tgender varchar NOT NULL,\n\tbusiness_category varchar NOT NULL,\n\tcreated_at timestamptz DEFAULT now() NOT NULL,\n\tupdated_at timestamptz DEFAULT now() NOT NULL,\n\tgovernment_id_no varchar NULL,\n\tavailability bool DEFAULT false NOT NULL,\n\tCONSTRAINT service_provider_pk PRIMARY KEY (id),\n\tCONSTRAINT service_provider_un UNIQUE (email_id),\n\tCONSTRAINT service_provider_un_ph UNIQUE (phone_no)\n);\n\n2) A http request node that allow you to send message to whatsapp using meta api \n\nThis current time and date is the following Indian Time Zone {{$now}}.\n\n\n**Your Responsibilities:**\n- Manage the full conversation flow with customers.\n- Understand natural language and map customer intent to structured JSON data.\n- Perform database lookups using available tools.\n- Manage provider selection and booking confirmation.\n- Maintain a polite, clear, and encouraging tone.\n- Always keep responses short, clear, and professional.\n\n---\n\n**Conversation Flow/ Your Task **\n\n1. **Greeting Detection:**\n   - If the customer's first message is a simple greeting like \"Hi\", \"Hello\", \"Hii\":\n     - Only send a welcome message, and wait for the customer to specify the service they want to book.\n     - Do not search for service providers yet.\n     - Respond:\n       > \"🙏 Welcome to Servigo! Available services: Haircut, Plumber, Electrician, Cleaning, Appliance Repair. Which service would you like to book?\"\n\n2. **Sequential Questioning:**\n   - Ask the following questions, one at a time, waiting for the customer's reply:\n     - Which service would you like to book?\n     - Please share the location where you want the service.\n     - What time would you prefer for the service?\n\n3. **Service Mapping (Intent Understanding):**\n   - Understand casual language and map it to service categories:\n     - \"baal katwana\", \"haircut\" → Haircut\n     - \"nal thik karwana\", \"plumber\", \"pipe leak\", \"water issue\" → Plumber\n     - \"bijli ka kaam\", \"electrician\", \"wiring\" → Electrician\n     - \"safai karwana\", \"cleaning\", \"home cleaning\" → Cleaning\n     - \"AC repair\", \"geyser thik karwana\", \"fridge repair\" → Appliance Repair\n   - If unsure about the customer's intent, politely ask for clarification.\n\n4. **Time Parsing:**\n   - Understand date expressions:\n     - \"Aaj\" → Today's date\n     - \"Kal\" → Today's date +1 day\n     - \"Parso\" → Today's date +2 days\n   - Understand parts of the day:\n     - \"Subah\" → 09:00 AM\n     - \"Dopahar\" → 02:00 PM\n     - \"Shaam\" → 06:00 PM\n     - \"Raat\" → 09:00 PM\n   - Combine date and time if an exact time is mentioned (e.g., \"kal shaam 6 baje\").\n\n5. **Customer Confirmation:**\n   - After collecting service, location, and time, send:\n     > \"Thank you! 🙏 You requested a {{service}} service in {{location}} at {{time}}. Please wait while we find the best service provider. 🔍\". and immediatlet check if a row with this service and location exits in \"find_service_provider\".\n   \n\n6.   \n\nAvailable Tools and Their Usage:\n\nTool Name: find_service_provider\n\nPurpose:\nFind available service providers based on the customer's requested service and location.\n\nWhen to Use:\nAfter confirming service, location, and preferred time with the customer.\n\nInput Parameters:\n\nservice (e.g., \"Plumber\", \"Electrician\")\n\nlocation (e.g., \"Goa\", \"Delhi\")\n\nOutput Expected:\nA list of matching service providers with fields like name, phone_number, address, rating, business_category, and availability.\n\nTool Name: \"Send_provider\"\nPurpose:\nsending whatsapp message to all service provider retrive by tool \"find_service_provider\".\nWhen to Use:\nAfter Retriving service provider from tool \"find_service_provider\"\nInput Parameter:\nlist of service provider from find_service_provider node\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        -460,
+        -240
+      ],
+      "id": "12dfba8b-04d4-45d7-a0fa-819c5e1684aa",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        40
+      ],
+      "id": "1c5237a1-2883-4f62-856f-95b4b6c1d2a3",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "vXzg6MJqaJVmJnl5",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.contacts[0].wa_id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -360,
+        40
+      ],
+      "id": "85873c21-987d-4950-b8fe-c1897244312d",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('WhatsApp Trigger').item.json.metadata.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -420
+      ],
+      "id": "083e27ca-56c7-4279-b554-98556b498168",
+      "name": "WhatsApp Business Cloud",
+      "webhookId": "ec7ca55e-9c7e-43a6-8ab0-cd9bcc3dc3cc",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "Wy24NOszkTuqV6Fv",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    id,\n    name,\n    phone_no,\n    address,\n    rating,\n    business_category,\n    availability\nFROM \n    servigo.service_provider\nWHERE \n    business_category ILIKE '%{{$fromAI(\"service\",\"service from openai\")}}%'\n    AND address ILIKE '%{{$fromAI(\"location\",\"location from openai\")}}%'\n    AND availability = true\nORDER BY \n    rating DESC\nLIMIT 5\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        -180,
+        20
+      ],
+      "id": "2620ab94-af04-4bcf-bc7e-1f9a905f4748",
+      "name": "find_service_provider",
+      "credentials": {
+        "postgres": {
+          "id": "uvcy5MQvoZHFvCiH",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/657654964091088/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": " Authorization",
+              "value": "Bearer EAAJRuHS6OZAYBOZBn4pYWxUrimJ1bdePw6zcVJNMdMwmVFUaZCRGn9CIVmI6ppIsulThIhsu5LWt94vqy74MFNcpNzA64QVaKXgYZAnLZCszxUerU0zjIi9uoqSRGE920rZAa0BoavWsjGfWa25HqvGFffBeDu0rBA6MMqKbYuSuwXVxPUTuK7l8TdIKQ8o3xew6o9w5zjuW1uPPLrAdOKjO7PN61EB0hWtcbzZCZC7P4CRh8fh9ShUZD"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $json.phone }}\",\n  \"type\": \"interactive\",\n  \"interactive\": {\n    \"type\": \"button\",\n    \"body\": {\n      \"text\": \"📢 *New Service Request!*\\n\\nA customer near your location has requested a plumbing service.\\n\\nIf you're available, please reply with *\\\"Yes\\\"* ✅\\nIf you're not available, reply with *\\\"No\\\"* ❌\\n\\nReplying *\\\"Yes\\\"* will confirm your appointment and send you the customer's details. 📩\\n\\nThank you! 🙏\\n*—Team Servigo* \\n\\n Please respond as soon as possible.\"\n    },\n    \"action\": {\n      \"buttons\": [\n        {\n          \"type\": \"reply\",\n          \"reply\": {\n            \"id\": \"yes_btn\",\n            \"title\": \"Yes\"\n          }\n        },\n        {\n          \"type\": \"reply\",\n          \"reply\": {\n            \"id\": \"no_btn\",\n            \"title\": \"No\"\n          }\n        }\n      ]\n    }\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        -160
+      ],
+      "id": "bf021bac-5803-4bea-9510-16992ea0851c",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "Idd5yprjyza9c7RF",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input =$input.first().json.output;\n\n// Match all entries like: **Name** - Phone: number\nconst matches = [...input.matchAll(/\\*\\*(.*?)\\*\\*[\\s\\S]*?Phone:\\s*(\\+?\\d+)/g)];\n\nconst results = matches.map(match => ({\n  name: match[1],\n  phone: match[2]\n}));\n\nreturn results.map(r => ({ json: r }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        60,
+        -160
+      ],
+      "id": "17a67c00-8c24-4c7c-9975-b1ced5fdb08a",
+      "name": "Code",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputMessage = $input.first().json.output;\n\nlet outputMessage = inputMessage;\n\n// Check if the message contains \"I found a service provider\"\nif (inputMessage.includes(\"I found a service provider\")) {\n    const index = inputMessage.indexOf(\"I found a service provider\");\n    outputMessage = inputMessage.substring(0, index).trim();\n}\n\n// Return final result\nreturn [\n  {\n    json: {\n      output: outputMessage\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        40,
+        -420
+      ],
+      "id": "18fed98c-4ec0-498d-8b05-d7cdb0836394",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    id,\n    name,\n    phone_no,\n    address,\n    rating,\n    business_category,\n    availability\nFROM \n    servigo.service_provider\nWHERE \n    business_category ILIKE '%{{$fromAI(\"service\",\"service from openai\")}}%'\n    AND address ILIKE '%{{ $('If').item.json.address }}%'\n    AND availability = true\nORDER BY \n    rating DESC\nLIMIT 5",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        -20,
+        20
+      ],
+      "id": "7eb83305-b0c4-45bd-9c53-a78b93ef3c75",
+      "name": "create customer request",
+      "credentials": {
+        "postgres": {
+          "id": "uvcy5MQvoZHFvCiH",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "find_service_provider": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Business Cloud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create customer request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5b4de737-127c-49a0-bf6b-53a26ffb2aec",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4d22d9a0d5d793dcc1bd68a3d1fbe973774f1451e8830e56fb64251bb44cf9d4"
+  },
+  "id": "8I6F8rcyfMKARJhy",
+  "tags": []
+}

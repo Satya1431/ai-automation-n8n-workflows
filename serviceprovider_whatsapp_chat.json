@@ -1,0 +1,438 @@
+{
+  "name": "high",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "whatsapp-incoming",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "cffda5d0-d956-4733-a17f-66f57c1e4ff2",
+      "name": "Webhook Verification",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        -20
+      ],
+      "webhookId": "1dfdeaaa-5e23-49eb-b4ae-798f861a6b5d"
+    },
+    {
+      "parameters": {
+        "functionCode": "const query = $json.query;\nconst VERIFY_TOKEN = \"Servigo@verifymeta123!\";\n\nif (query['hub.verify_token'] === VERIFY_TOKEN) {\n  return [\n    {\n      json: {\n        challenge: query['hub.challenge'],\n      },\n    },\n  ];\n} else {\n  throw new Error(\"Invalid verify token\");\n}"
+      },
+      "id": "223fec6c-5cfe-40f4-beac-c0eb66f12b98",
+      "name": "Verify Token",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.challenge }}",
+        "options": {}
+      },
+      "id": "09473bcf-4c55-400a-b7bc-9ee062b29f6c",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-incoming",
+        "options": {}
+      },
+      "id": "61bad760-9c89-46e9-87aa-3f3265c7bb31",
+      "name": "Incoming WhatsApp",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        40,
+        540
+      ],
+      "webhookId": "91949480-8ff5-4d7a-b6c6-df5ca85d7257"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.entry[0].changes[0].value.messages[0].interactive.button_reply.title }}\n",
+              "operation": "contains",
+              "value2": "Yes"
+            }
+          ]
+        }
+      },
+      "id": "3308a4e6-62a8-4624-a2a5-e60437494463",
+      "name": "If Yes/No",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        400,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('Incoming WhatsApp').item.json.body.entry[0].changes[0].value.metadata.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $json.body.entry[0].changes[0].value.statuses[0].recipient_id }}",
+        "textBody": "We're sorry! 🙏 Another service provider has already accepted this request, and the appointment is now confirmed.  We understand your time is valuable and appreciate your willingness to help. Please stay tuned — we'll send you the next available request in your area soon!  Thank you for being a part of Servigo. 💙 — Team Servigo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        800,
+        840
+      ],
+      "id": "7affd053-56a0-4852-9a19-a200ae344bd0",
+      "name": "WhatsApp Business Cloud",
+      "webhookId": "86029521-19cb-4ed1-8b85-72552360b936",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "Wy24NOszkTuqV6Fv",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={\n  \"contacts\": {{ JSON.stringify($json.body.entry[0].changes[0].value.contacts) }},\n  \"button_reply\": {{ JSON.stringify($json.body.entry[0].changes[0].value.messages[0].interactive.button_reply) }}\n}",
+        "options": {
+          "systemMessage": "**Role**: You are a workflow automation agent specialized in processing WhatsApp business interactions and database operations for Servigo's service platform.\n\n**Input Processing Requirements**:\n1. For interactive WhatsApp messages:\n   - Extract the UUID from button reply IDs formatted as `\"yes_btn_{uuid}\"`\n   - Example: From `\"yes_btn_247200e1-ff1e-42eb-bac7-7fe8019bcad9\"` extract `\"247200e1-ff1e-42eb-bac7-7fe8019bcad9\"`\n\n**Database Operations Workflow**:\n1. **Customer Request Lookup**:\n   - Immediately after UUID extraction:\n     - Call `Read_customer_request` tool with parameter:\n       ```json\n       {\n         \"conversationId\": \"<extracted_uuid>\"\n       }\n       ```\n\n2. **Service Provider Lookup**:\n   - Extract WhatsApp contact number from:\n     ```json\n     \"contacts\": [{\n       \"profile\": {\"name\": \"Saͥτyͣaͫ\"},\n       \"wa_id\": \"917024828676\"\n     }]\n     ```\n   - Call `Read_service_provider_data` tool with parameter:\n     ```json\n     {\n       \"service_provider_number\": \"<extracted_wa_id>\"\n     }\n     ```\n\n**Output Specification**:\n- Return a clean JSON response with both dataset separated:\n  ```json\n  {\n    \"customer_request\": {\n      /* results from Read_customer_request */\n    },\n    \"service_provider\": {\n      /* results from Read_service_provider_data */\n    }\n  }\n  ```\n\n**Error Handling**:\n- If UUID extraction fails: Return error `\"Invalid button reply format\"`\n- If database queries return empty: Maintain null values in response\n- Always preserve the original data structure in outputs\n\n**Example Workflow**:\n```json\n// Input\n{\n  \"interactive\": {\n    \"button_reply\": {\n      \"id\": \"yes_btn_247200e1-ff1e-42eb-bac7-7fe8019bcad9\",\n      \"title\": \"Yes\"\n    }\n  },\n  \"contacts\": [{\n    \"wa_id\": \"917024828676\"\n  }]\n}\n\n// Output\n{\n  \"customer_request\": {\n    \"conversation_id\": \"247200e1-ff1e-42eb-bac7-7fe8019bcad9\",\n    \"business_category\": \"Plumber\",\n    \"address\": \"123 Main St, Goa\"\n    \n  },\n  \"service_provider\": {\n    \"name\": \"John Doe\",\n    \"phone_no\": \"917024828676\",\n    \"business_category\": \"Plumber\"\n  }\n}\nboth customer_request and service_provider may contain addition fields"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        800,
+        320
+      ],
+      "id": "ad02bd42-d0ab-4fa2-a7af-5933d559abce",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        760,
+        580
+      ],
+      "id": "8369e2a6-c7a9-4e9e-944e-ecae92b2c4e3",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "kJssJ1S7qNjawUPR",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('If Yes/No').item.json.body.entry[0].changes[0].value.contacts[0].wa_id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        920,
+        580
+      ],
+      "id": "a004ae5c-b5f2-475f-a164-b93c8a2a8fb6",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    id,\n    name,\n    email_id,\n    phone_no,\n    address,\n    rating,\n    gender,\n    business_category,\n    availability,\n    created_at,\n    updated_at\nFROM \n    servigo.service_provider\nWHERE \n    phone_no = '{{$fromAI(\"service_provider_number\",\"WhatsApp ID extracted from contacts.wa_id\")}}'\n    AND status = true\n    AND availability = true\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        1080,
+        580
+      ],
+      "id": "e4a0515a-2397-4abd-89c7-9cacfd697d47",
+      "name": "Read_service_provider_data",
+      "credentials": {
+        "postgres": {
+          "id": "uvcy5MQvoZHFvCiH",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    conversation_id,\n    customer_contact_number,\n    business_category,\n    address,\n    time AS service_time,\n    status,\n    created_at\nFROM \n    servigo.customer_requests\nWHERE \n    conversation_id = '{{$fromAI(\"conversationId\",\"Extracted UUID from button_reply\")}}'::uuid\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        1280,
+        580
+      ],
+      "id": "2011a4b9-ae78-49df-b413-e16830454c3c",
+      "name": "Read_customer_request",
+      "credentials": {
+        "postgres": {
+          "id": "uvcy5MQvoZHFvCiH",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "657654964091088",
+        "recipientPhoneNumber": "={{ $json.provider_number }}",
+        "textBody": "=Hello 👋, \nYou have a new service request! here below is customer details\n📞 Customer Contact: {{ $json.customer_contact_number }}  \n🔧 Service Required: {{ $json.business_category }}\n📍 Address: {{ $json.address }}  \n🕒 Preferred Time:{{ $json.service_time }}   \nPlease confirm your availability to proceed. \n\nThank you,  \nTeam Servigo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        140
+      ],
+      "id": "41175aa1-a2b1-4192-9f2a-d0c4f2c6b212",
+      "name": "WhatsApp Business Cloud1",
+      "webhookId": "f81c4229-2659-4edf-a73e-d3b3c56a2895",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "Wy24NOszkTuqV6Fv",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawOutput = $input.first().json.output;\nconst parsed = JSON.parse(rawOutput);\nconst provider = parsed.service_provider;\nconst customer= parsed.customer_request;\nreturn [\n  {\n    json: {\n      customer_number:customer.customer_contact_number,\n      name: provider.name,\n      phone_no: provider.phone_no,\n      address: provider.address,\n      gender: provider.gender,\n      rating: provider.rating,\n      email_id: provider.email_id\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        360
+      ],
+      "id": "2e89e9e2-8906-4d3c-bd90-338a41709575",
+      "name": "send_to_customer"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "657654964091088",
+        "recipientPhoneNumber": "={{ $json.customer_number }}",
+        "textBody": "=Hi there 👋, \nGood news! We've found a service provider for your request. \n👤 Name:   {{ $json.name }}\n📞 Phone:  {{ $json.phone_no }} \n📍 Location:{{ $json.address }}  \n📧 Email:  {{ $json.email_id }}\n⭐ Rating: {{ $json.rating }}\n\nFeel free to reach out to them directly or let us know if you'd like to schedule the service.  \n\nThank you for choosing Servigo!",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        360
+      ],
+      "id": "cb342467-ea1f-424e-9b00-e491a079a7eb",
+      "name": "WhatsApp Business Cloud2",
+      "webhookId": "5612f934-044a-45ca-9024-56821d91f017",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "Wy24NOszkTuqV6Fv",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawOutput = $input.first().json.output;\nconst parsed = JSON.parse(rawOutput);\nconst customer = parsed.customer_request;\nconst provider= parsed.service_provider;\n\nreturn [\n  {\n    json: {\n      provider_number:provider.phone_no,\n      customer_contact_number: customer.customer_contact_number,\n      business_category: customer.business_category,\n      address: customer.address,\n      service_time: customer.service_time\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        140
+      ],
+      "id": "14849eb6-6105-4b73-963d-0a5d18591aac",
+      "name": "send_to_provider"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Verification": {
+      "main": [
+        [
+          {
+            "node": "Verify Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Token": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incoming WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "If Yes/No",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Yes/No": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp Business Cloud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read_service_provider_data": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read_customer_request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "send_to_provider",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "send_to_customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send_to_customer": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Business Cloud2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send_to_provider": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Business Cloud1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Business Cloud2": {
+      "main": [
+        []
+      ]
+    },
+    "WhatsApp Business Cloud1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cd74e9b5-8b08-4883-b461-97e3f92664b4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4d22d9a0d5d793dcc1bd68a3d1fbe973774f1451e8830e56fb64251bb44cf9d4"
+  },
+  "id": "j2yGwe9EjpmWsWug",
+  "tags": []
+}

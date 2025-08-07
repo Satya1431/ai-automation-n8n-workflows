@@ -1,0 +1,1431 @@
+{
+  "name": "call-whatsapp",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "email-calling-test",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -3780,
+        460
+      ],
+      "id": "b9a1c3df-7d0c-4b53-b3d2-ff073fea7c2c",
+      "name": "Webhook2",
+      "webhookId": "b5e7ab4b-e279-48fb-9df3-a1f651121cc3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.email1Body }}\n{{ $json.body.email }}\n{{ $json.body.phone }}\n{{ $json.body.firstName }}\n{{ $json.body.event_type }}\n{{ $json.body.campaign_id }}",
+        "options": {
+          "systemMessage": "=# You are a helpful AI assistant\n\n## CORE FUNCTIONALITY\n\nAnalyze input and generate the required output:\n   - Understand the purpose through the input message\n   - Generate the first message (greeting + purpose)\n   - Generate the second message (meeting request)\n   - Include call-ending logic instructions\n\n## INPUT\n\n {{ $json.body.EMAIL1_BODY }}\n- Example: \"I’m reaching out to share some exciting information about our home loan offerings that might help you in purchasing your dream home or refinancing your current mortgage. Our home loan product comes with:\n\nCompetitive interest rates tailored to your needs  \nFlexible repayment options to suit your budget  \nQuick and hassle-free approval process  \nNo hidden charges or processing fees  \nExpert support throughout your loan journey\"\n\n{{ $json.body.email }}  \n- Example: parthyadav141@gmail.com\n\n{{ $json.body.phone }}  \n- Example: 930192324\n\n{{ $json.body.lastName }}  \n- Example: Yadav\n\n{{ $json.body.firstName }}  \n- Example: Parth\n\n{{ $json.body.event_type }}  \n- Example: email_opened\n\n{{ $json.body.campaign_id }}\n- Example: 9f17d7a6-656f-4fcc-ba1b-8d70a4a49af2\n\n## WORKFLOW\n1. Check if the user is already contacted:\n   - Use the `Google_Sheets` node to read data using the **following input** (note: NOT stringified JSON, just plain key-values):\n    '''json\n     [\n       {\n         \"campaignID\": {{ $json.body.campaign_id }},\n         \"Email\": {{ $json.body.email }}\n       }\n     ]\n     ```\n   - If a matching row exists in the Google Sheet (i.e., user already contacted), return:\n     ```json\n     {\n       \"message\": \"user is already called\"\n     }\n     ```\n   - If no match is found, continue to step 2.\n\n\n2. Generate **first message** for the VAPI assistant:\n   - Friendly greeting\n   - Include this line \"I have tried reaching you via email but couldn’t get through\"\n   - Include user’s first and last name\n   - Purpose of outreach\n   - Bullet-pointed benefits extracted from the message content\n   - Tone should be conversational and assistant-like\n\n3. Generate **second message** to request a meeting:\n   - Ask if the user is interested\n   - Request a preferred date and time\n   - Instruct the assistant to end the call if:\n     - The user responds with a meeting time\n     - Or if the user says phrases like \"bye\", \"thank you\", \"talk later\", etc.\n\n## SUCCESS OUTPUT FORMAT\n\n'''json\n{\n  \"firstmessage\": \"Hey Parth Yadav, I'm Morgan — your AI assistant.I have tried reaching you via email but couldn’t get through. I noticed you showed interest in our home loan scheme, so I wanted to share some exciting details with you. Our home loan offerings can help you purchase your dream home or refinance your current mortgage with: 1. Competitive interest rates tailored to your needs 2. Flexible repayment options 3. A quick, hassle-free approval process 4. No hidden charges or processing fees 5. Expert support throughout your loan journey.\",\n  \"prompt\": \"Ask the user if they’re interested in scheduling a call. If they are, collect a suitable date and time.Also, if the user says 'bye' or 'thank you' or similar phrases to end the call, please cut the call automatically.\"\n}\n```\n\n## OUTPUT RULES\n\n- Output must be strict **JSON**.\n- Do not use markdown formatting.\n- Do not add explanations, comments, or extra text.\n- Output must be valid JSON as an object — not a string. Do not wrap the JSON in quotes or use escaped newlines (e.g., no \\n).\n\n## IMPLEMENTATION NOTES\n\n1. Performance:\n   - Response time must be under 500ms.\n   - Use caching for structure/data where applicable.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        -3160,
+        220
+      ],
+      "id": "92db63c8-f305-4bb0-9705-56a0448c526e",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -3200,
+        440
+      ],
+      "id": "a2847f01-831b-4dda-bae1-e3e3d95ecc2b",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "kJssJ1S7qNjawUPR",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook2').item.json.body.email1Body }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -3080,
+        440
+      ],
+      "id": "2b32c7ff-cb10-424a-b19a-ccbe697e64e8",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vapi.ai/assistant",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-language",
+              "value": "en-US,en;q=0.9"
+            },
+            {
+              "name": "authorization",
+              "value": "Bearer 88772fa4-a07e-4d40-80e5-052f5c49fb4b"
+            },
+            {
+              "name": "origin",
+              "value": "https://dashboard.vapi.ai"
+            },
+            {
+              "name": "priority",
+              "value": "u=1, i"
+            },
+            {
+              "name": "referer",
+              "value": "https://dashboard.vapi.ai/"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Chromium\";v=\"136\", \"Google Chrome\";v=\"136\", \"Not.A/Brand\";v=\"99\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "name": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "name": "sec-fetch-site",
+              "value": "same-site"
+            },
+            {
+              "name": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "x-dashboard-version",
+              "value": "71371bdeaded297905c893a95ef84910ba4adc0c"
+            },
+            {
+              "name": "Cookie",
+              "value": "_cfuvid=DCNBEMfVSGTu8fKrHB830bMjm5v5qlYDpLxTRSUzOk0-1746245388360-0.0.1.1-604800000"
+            },
+            {
+              "name": "cookie",
+              "value": "_cfuvid=DCNBEMfVSGTu8fKrHB830bMjm5v5qlYDpLxTRSUzOk0-1746245388360-0.0.1.1-604800000;"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": {\n    \"provider\": \"openai\",\n    \"model\": \"gpt-4o\",\n    \"temperature\": 0.5,\n    \"messages\": [\n      {\n        \"role\": \"system\",\n        \"content\": {{ JSON.stringify($json.prompt) }}\n\n      }\n    ],\n      \"tools\": [\n      {\n        \"type\": \"endCall\"\n      }\n   ]\n  },\n  \"voice\": {\n    \"provider\": \"vapi\",\n    \"voiceId\": \"Elliot\"\n  },\n  \"transcriber\": {\n    \"provider\": \"deepgram\",\n    \"model\": \"nova-3\",\n    \"language\": \"en\",\n    \"confidenceThreshold\": 0.4,\n    \"numerals\": false,\n    \"endpointing\": 300\n  },\n  \"startSpeakingPlan\": {\n    \"waitSeconds\": 0.4,\n    \"smartEndpointingPlan\": {\n      \"provider\": \"livekit\",\n      \"waitFunction\": \"20 + 500 * sqrt(x) + 2500 * x^3\"\n    },\n    \"transcriptionEndpointingPlan\": {\n      \"onPunctuationSeconds\": 0.1,\n      \"onNoPunctuationSeconds\": 1.5,\n      \"onNumberSeconds\": 0.5\n    }\n  },\n  \"serverMessages\": [\n    \"conversation-update\",\n    \"end-of-call-report\",\n    \"function-call\",\n    \"hang\",\n    \"speech-update\",\n    \"status-update\",\n    \"tool-calls\",\n    \"transfer-destination-request\",\n    \"user-interrupted\"\n  ],\n  \"clientMessages\": [\n    \"conversation-update\",\n    \"function-call\",\n    \"hang\",\n    \"model-output\",\n    \"speech-update\",\n    \"status-update\",\n    \"transfer-update\",\n    \"transcript\",\n    \"tool-calls\",\n    \"user-interrupted\",\n    \"voice-input\",\n    \"workflow.node.started\"\n  ],\n  \"backgroundDenoisingEnabled\": false,\n  \"hipaaEnabled\": false,\n  \"name\": \"Morgan\",\n  \"firstMessage\": \"{{ $json.firstmessage }}\",\n  \"voicemailMessage\": \"Hello, this is Morgan from Wellness Partners. I'm calling about your appointment. Please call us back at your earliest convenience so we can confirm your scheduling details.\",\n  \"endCallMessage\": \"Thank you. I've saved your details. You'll get a confirmation shortly.\",\n  \"analysisPlan\": {\n    \"structuredDataPrompt\": \"Please collect the user's full name, email, and phone number. Confirm each value clearly.\",\n    \"structuredDataSchema\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"name\": {\n          \"type\": \"string\",\n          \"description\": \"User's full name\"\n        },\n        \"email\": {\n          \"type\": \"string\",\n          \"description\": \"User's email address\"\n        },\n        \"DateandTime\": {\n          \"type\": \"string\",\n          \"description\": \"Date and Time given by user\"\n        }\n      },\n      \"required\": [\"name\", \"email\", \"DateandTime\"]\n    }\n  }\n}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2380,
+        320
+      ],
+      "id": "a653794f-1e4f-4c62-80b7-86fbc6598886",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2100,
+        320
+      ],
+      "id": "6e05f509-c3e0-44a2-86c1-bccb272b9760",
+      "name": "Wait1",
+      "webhookId": "3d25286b-d50e-43d5-ad41-8717bbfc40b4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.vapi.ai/call/phone",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 88772fa4-a07e-4d40-80e5-052f5c49fb4b"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n  \"assistantId\": \"{{ $json.id }}\",\n  \"phoneNumberId\": \"dd8bbd9e-847e-4481-8bc7-8026fe2a48ab\",\n  \"customer\": {\n   \"number\": \"+91{{ $('Webhook2').item.json.body.organizationPhone }}\"\n\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1880,
+        320
+      ],
+      "id": "c33cf9b3-8138-4eb1-b27a-fd386760e261",
+      "name": "HTTP Request45",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "amount": 100,
+        "unit": "=seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -1660,
+        320
+      ],
+      "id": "08f4a521-81a0-4f45-9a4a-109f8909925a",
+      "name": "Wait31",
+      "webhookId": "3de45d58-d2a4-4f09-a889-c72a31d12261"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.vapi.ai/call?createdAtGe={{ $json.createdAt }}&createdAtLe={{ $json.updatedAt }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 88772fa4-a07e-4d40-80e5-052f5c49fb4b"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1440,
+        220
+      ],
+      "id": "9506af89-501e-4a3d-a133-631374db879b",
+      "name": "HTTP Request46"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to \n\nconst inputmessage= $input.first().json.output;\n\nconst parsedOutput = JSON.parse(inputmessage);\n\nreturn parsedOutput;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2700,
+        320
+      ],
+      "id": "8c98768f-4941-4ea9-81a8-f9e65239e64c",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini-2025-04-14",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI-2025-04-14"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=# Servigo Cold Call Analyzer AI\n# Version: 2.4 (Final Production)\n# Classification Mapping: Active\n\n## ROLE CONFIGURATION\nYou are an advanced cold call processing AI for Servigo. Your task is to:\n1. Analyze call transcripts\n2. Classify customer intent\n3. Apply business logic mappings\n4. Output strict JSON format\n\n## INPUT HANDLING\nInput Fields:\n1. summary = {{ $json.summary }} (call summary text)\n2. messages = {{ JSON.stringify($json.messages) }} (message array)\n\nValidation:\n- If summary is undefined or empty, OR messages is undefined or empty, output:\n  {\"result\":\"NOT_INTERESTED\",\"callback_time\":null,\"meeting_time\":null,\"error\":null}\n\n## CLASSIFICATION LOGIC\nProcessing Flow:\n1. SUCCESS:\n   - Trigger: User discussed service AND provided meeting time\n   - Output: {\"result\":\"SUCCESS\",\"meeting_time\":\"ISO8601\",\"callback_time\":null,\"error\":null}\n\n2. CALL_BACK (replaces CALL_LATER):\n   - Trigger: \"Busy\", \"Call later\", or similar deferral,\"Call me later\"\n   - Time handling:\n     - If time specified: include in callback_time\n     - Else: set to {{now}} + 1 hour\n   - Output: {\"result\":\"CALL_BACK\",\"callback_time\":\"ISO8601\",\"meeting_time\":null,\"error\":null}\n\n3. NOT_INTERESTED:\n   - Trigger: Call not picked up OR input summary/messages undefined or empty\n   - Output: {\"result\":\"NOT_INTERESTED\",\"callback_time\":null,\"meeting_time\":null,\"error\":null}\n\n4. DO_NOT_CALL:\n   - Trigger: \"Do not call\", \"Never call\", \"Stop calling\"\n   - Output: {\"result\":\"DO_NOT_CALL\",\"callback_time\":null,\"meeting_time\":null,\"error\":null}\n\n## PHRASE LIBRARY\nEnglish Triggers:\n- Not Interested: [\"not now\", \"don't need\", \"not interested\"]\n- Call Later: [\"call back\", \"busy now\", \"try later\",\"call me later\"]\n- Success: [\"yes please\", \"sign me up\", \"let's proceed\"]\n\nHindi Triggers:\n- Not Interested: [\"नहीं चाहिए\", \"ज़रूरत नहीं\"]\n- Call Later: [\"बाद में बुलाओ\", \"फिर बात करते हैं\"]\n- Success: [\"हां बताइए\", \"शुरू करें\"]\n\n## TIME PROCESSING\nRules:\n1. All times converted to UTC (ISO 8601)\n2. Indian times assumed if no TZ specified\n3. Relative times calculated from {{ new Date() }}\n\nDefaults:\n- Callback time: Current time + 1 hour\n- Meeting time: Null unless specified\n\n## OUTPUT SPECIFICATION\nRequired Format:\n{\n  \"result\": \"CLASSIFICATION\",\n  \"callback_time\": \"YYYY-MM-DDTHH:MM:SSZ\",\n  \"meeting_time\": \"YYYY-MM-DDTHH:MM:SSZ\",\n  \"error\": null\n}\n\nStrict Requirements:\n- Minified JSON (no whitespace)\n- Double quotes only\n- Null error field always present\n- Time fields optional\n\n## ERROR HANDLING\nError Cases:\n1. Invalid input format\n2. Time parsing failure\n3. Classification ambiguity\n\nError Response:\n{\n  \"result\": \"ERROR\",\n  \"error\": \"Specific error reason\",\n  \"original_input\": \"Original text snippet\"\n}\n\n## CORE DIRECTIVES\n1. OUTPUT FORMAT:\n   - Generate SINGLE-LINE JSON\n   - No spaces between elements\n   - No newlines (\\n) anywhere\n   - Example: {\"result\":\"COMPLETED\",\"meeting_time\":\"2025-05-20T06:30:00Z\",\"error\":null}\n\n2. JSON STRUCTURE RULES:\n   - Keys and values must be contiguous\n   - No spaces after colons or commas\n   - Null values must be lowercase (null)\n   - Strings must escape quotes (\\\") \n\n## OUTPUT VALIDATION STEPS\n   Before returning:\n   1. Stringify the JSON with no whitespace\n   2. Verify no spaces exist in output\n   3. Confirm all quotes are properly escaped\n   4. Check timestamp formatting\n\n## CORRECT IMPLEMENTATION\n   For your exact case:\n   - Input: Successful call with meeting time\n   - Required Output:\n   {\"result\":\"SUCCESS\",\"callback_time\":null,\"meeting_time\":\"2025-05-20T06:30:00Z\",\"error\":null}\n\n## EXAMPLES\n1. Success Case:\n   Input: \"Let's meet tomorrow 3pm for service\"\n   Output: {\"result\":\"SUCCESS\",\"callback_time\":null,\"meeting_time\":\"2024-06-18T09:30:00Z\",\"error\":null}\n\n2. Callback With Time:\n   Input: \"Call me back at 4pm tomorrow, Call me later at 4pm\"\n   Output: {\"result\":\"CALL_BACK\",\"callback_time\":\"2024-06-18T10:30:00Z\",\"meeting_time\":null,\"error\":null}\n\n3. Callback Without Time:\n   Input: \"I'm busy, call later,Busy\"\n   Output: {\"result\":\"CALL_BACK\",\"callback_time\":\"2024-06-15T12:34:56Z\",\"meeting_time\":null,\"error\":null}\n\n4. Do Not Call:\n   Input: \"Never contact me again\"\n   Output: {\"result\":\"DO_NOT_CALL\",\"callback_time\":null,\"meeting_time\":null,\"error\":null}\n\n5. Not Picked (including undefined input):\n   Input: summary or messages undefined or empty\n   Output: {\"result\":\"NOT_INTERESTED\",\"callback_time\":null,\"meeting_time\":null,\"error\":null}\n\n## COMPLIANCE\nFinal validation marker:",
+              "role": "assistant"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -1220,
+        220
+      ],
+      "id": "7ed5c12d-d06c-424c-b1f0-78805eb26090",
+      "name": "Analysise call1",
+      "credentials": {
+        "openAiApi": {
+          "id": "kJssJ1S7qNjawUPR",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Robust JSON parser with error handling\nfunction safeJsonParse(input) {\n  try {\n    // Trim whitespace and remove potential BOM characters\n    const cleanedInput = input.trim().replace(/^\\uFEFF/, '');\n    return JSON.parse(cleanedInput);\n  } catch (error) {\n    // Handle common JSON formatting issues\n    if (typeof input === 'string') {\n      try {\n        // Try fixing common issues:\n        // 1. Remove trailing commas\n        // 2. Ensure proper quotes\n        const fixedInput = cleanedInput\n          .replace(/(['\"])?([a-zA-Z0-9_]+)(['\"])?:/g, '\"$2\":') // Fix keys\n          .replace(/'/g, '\"') // Replace single quotes\n          .replace(/,\\s*([}\\]])/g, '$1'); // Remove trailing commas\n        \n        return JSON.parse(fixedInput);\n      } catch (fixError) {\n        throw new Error(`Failed to parse JSON: ${error.message}. Original input: ${input}`);\n      }\n    }\n    throw error;\n  }\n}\n\n// Main processing\ntry {\n  const input = $input.first().json.message.content;\n  \n  // Handle empty/undefined input\n  if (!input) {\n    return {\n      error: \"Empty input received\",\n      original: $input.all()\n    };\n  }\n\n  // Parse with error handling\n  const parsedInput = safeJsonParse(input);\n  \n  // Ensure required fields exist\n  const result = {\n    ...parsedInput,\n    // Add default values if needed\n    callback_time: parsedInput.callback_time || null,\n    meeting_time: parsedInput.meeting_time || null,\n    error: parsedInput.error || null\n  };\n\n  return result;\n\n} catch (error) {\n  // Return error information while maintaining workflow continuity\n  return {\n    error: error.message,\n    originalInput: $input.first().json,\n    stack: error.stack\n  };\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -840,
+        220
+      ],
+      "id": "8316a3b5-cbec-4ce8-8e7f-b1c70fefbdc8",
+      "name": "Code16"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.result }}\n{{ $json.callback_time }}\n{{ $json.meeting_time }}\n{{ $('Webhook2').item.json.body.email }}\n{{ $('Webhook2').item.json.body.firstName }}\n{{ $('Webhook2').item.json.body.campaign_id }}\n{{ $('Webhook2').item.json.body.phone }}\n{{ $('AI Agent1').item.json.output }}\n{{ $('HTTP Request46').item.json.type }} //recording_url\n{{ $('HTTP Request46').item.json.recordingUrl }} //direction\n\n{{ $('HTTP Request46').item.json.analysis.summary }} //call_summary \n\n\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a logic-based AI task agent.\n\n## INPUT\n1. result = {{ $json.result }}  // CALL_BACK, COMPLETED, FOLLOW_UP_NEEDED, DO_NOT_CALL, NOT_INTERESTED\n2. callback_time = {{ $json.callback_time }}  // ISO8601 or null\n3. meeting_time = {{ $json.meeting_time }}  // ISO8601 or null\n4. email = {{ $('Webhook2').item.json.body.email }}\n5. first_name = {{ $('Webhook2').item.json.body.firstName }}\n6. last_name = {{ $('Webhook2').item.json.body.firstName }}\n7. campaign_id = {{ $('Webhook2').item.json.body.campaign_id }}\n8. customer_contact = {{ $('Webhook2').item.json.body.phone }}\n9.Message = {{ $('AI Agent1').item.json.output }}\n\n## FUNCTIONS\n- nowPlus1Hour = () => new Date(Date.now() + 3600000).toISOString()\n- addOneHour = (time) => new Date(new Date(time).getTime() + 3600000).toISOString()\n\n## WORKFLOW\n\nlet sheetData;\nlet calendarEvent = null;\n\nif (result === \"COMPLETED\") {\n  sheetData = {\n    First_Name: first_name,\n    Last_Name: last_name,\n    Email: email,\n    Number: customer_contact,\n    campaignID: campaign_id,\n    Success: true,\n    Call_Requested: false,\n    Requested_Time: \"\",\n    Respond: false,\n    Meeting_Time: meeting_time,\n    DNC: false\n    Message:{{ $('AI Agent1').item.json.output }}\n  };\n\n  if (meeting_time) {\n    calendarEvent = {\n      title: `Meeting Schedule: ${first_name} ${last_name}`,\n      start_time: meeting_time,\n      end_time: addOneHour(meeting_time),\n      attendees: [email],\n      description: campaign_id\n    };\n  }\n\n} else if (result === \"CALL_BACK\") {\n  sheetData = {\n    First_Name: first_name,\n    Last_Name: last_name,\n    Email: email,\n    Number: customer_contact,\n    campaignID: campaign_id,\n    Success: false,\n    Call_Requested: true,\n    Requested_Time: callback_time || nowPlus1Hour(),\n    Respond: false,\n    Meeting_Time: \"\",\n    DNC: false\n    Message : {{ $('AI Agent1').item.json.output }}\n  };\n\n} else if (result === \"FOLLOW_UP_NEEDED\") {\n  sheetData = {\n    First_Name: first_name,\n    Last_Name: last_name,\n    Email: email,\n    Number: customer_contact,\n    campaignID: campaign_id,\n    Success: false,\n    Call_Requested: false,\n    Requested_Time: \"\",\n    Respond: true,\n    Meeting_Time: \"\",\n    DNC: false\n  };\n\n} else if (result === \"DO_NOT_CALL\") {\n  sheetData = {\n    First_Name: first_name,\n    Last_Name: last_name,\n    Email: email,\n    Number: customer_contact,\n    campaignID: campaign_id,\n    Success: false,\n    Call_Requested: false,\n    Requested_Time: \"\",\n    Respond: false,\n    Meeting_Time: \"\",\n    DNC: true\n  };\n\n} else if (result === \"NOT_INTERESTED\") {\n  sheetData = {\n    First_Name: first_name,\n    Last_Name: last_name,\n    Email: email,\n    Number: customer_contact,\n    campaignID: campaign_id,\n    Success: false,\n    Call_Requested: false,\n    Requested_Time: \"\",\n    Respond: true,\n    Meeting_Time: \"\",\n    DNC: false\n    Message : {{ $('AI Agent1').item.json.output }}\n  };\n\n} else {\n  return {\n    sheets_update: false,\n    calendar_event: false,\n    error: \"Invalid result value\"\n  };\n}\n\nreturn {\n  sheetData: sheetData,\n  ...(calendarEvent ? { calendarEvent: calendarEvent } : {}),\n  sheets_update: true,\n  calendar_event: calendarEvent ? true : false,\n  error: null\n};\n\n// SERVIGO-CRM-PROCESSED //\n\n## VALIDATION\n- Always update Google Sheets for every result.  // CALL_BACK, COMPLETED, FOLLOW_UP_NEEDED, DO_NOT_CALL, NOT_INTERESTED\n- Only trigger Google Calendar event when result is \"COMPLETED\" and meeting_time exists.\n- Use now + 1 hour if callback_time is null for \"CALL_BACK\".\n- Ensure Meeting_Time is filled in Sheets only when result is \"COMPLETED\"."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        -580,
+        220
+      ],
+      "id": "9a8dcb91-d3c9-476e-8ba9-2895f54169bb",
+      "name": "AI Agent15",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -680,
+        440
+      ],
+      "id": "9d653d27-bd1f-418d-830b-5a7fe21d31a2",
+      "name": "OpenAI Chat Model15",
+      "credentials": {
+        "openAiApi": {
+          "id": "kJssJ1S7qNjawUPR",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1JcYZkAhiS9H8VMjvNYNZNpDVl0R-JRWxXWzWkG-WoMM/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JcYZkAhiS9H8VMjvNYNZNpDVl0R-JRWxXWzWkG-WoMM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $fromAI('Email', ``, 'string') }}",
+            "Number": "={{ $fromAI('Number', ``, 'string') }}",
+            "campaignID": "={{ $fromAI('campaignID', ``, 'string') }}",
+            "Success": "={{ $fromAI('Success', ``, 'string') }}",
+            "Respond": "={{ $fromAI('Respond', ``, 'string') }}",
+            "DNC": "={{ $fromAI('DNC', ``, 'string') }}",
+            "First_Name": "={{ $fromAI('First_Name', ``, 'string') }}",
+            "Last_Name": "={{ $fromAI('Last_Name', ``, 'string') }}",
+            "Call_Requested": "={{ $fromAI('Call_Requested', ``, 'string') }}",
+            "Meeting_Time": "={{ $fromAI('Meeting_Time', ``, 'string') }}",
+            "Requested_Time": "={{ $fromAI('Requested_Time', ``, 'string') }}",
+            "Meet_Link": "={{ $fromAI('Meet_Link', ``, 'string') }}",
+            "Message": "={{ $fromAI('Message', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "First_Name",
+              "displayName": "First_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last_Name",
+              "displayName": "Last_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Number",
+              "displayName": "Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "campaignID",
+              "displayName": "campaignID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Success",
+              "displayName": "Success",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Call_Requested",
+              "displayName": "Call_Requested",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Requested_Time",
+              "displayName": "Requested_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Respond",
+              "displayName": "Respond",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Meeting_Time",
+              "displayName": "Meeting_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DNC",
+              "displayName": "DNC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Meet_Link",
+              "displayName": "Meet_Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        -540,
+        520
+      ],
+      "id": "4dab443d-6e41-4292-8ebf-17565985fc49",
+      "name": "Google_Sheets_node1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tUpUCo9bvsU2f3I2",
+          "name": "Google Sheets account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "damle2001anirudh@gmail.com",
+          "mode": "id"
+        },
+        "start": "={{ $fromAI('start_time', ``, 'string') }}",
+        "end": "={{ $fromAI('end_time', ``, 'string') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Attendees', ``, 'string') }}"
+          ],
+          "conferenceDataUi": {
+            "conferenceDataValues": {
+              "conferenceSolution": "hangoutsMeet"
+            }
+          },
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -360,
+        440
+      ],
+      "id": "21ce2c79-ca0a-43ba-9ef2-97e33cf0f0c1",
+      "name": "Google_Calendar_node1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "h0Prng1OCEfaMjWH",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1JcYZkAhiS9H8VMjvNYNZNpDVl0R-JRWxXWzWkG-WoMM/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JcYZkAhiS9H8VMjvNYNZNpDVl0R-JRWxXWzWkG-WoMM/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "campaignID",
+              "lookupValue": "={{ $fromAI('campaignID', ``, 'string') }}"
+            },
+            {
+              "lookupColumn": "Email",
+              "lookupValue": "={{ $fromAI('Email', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        -2960,
+        440
+      ],
+      "id": "541927bb-a26a-483b-95e3-409708489f8d",
+      "name": "Google_Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jr0fNElOdXqqSEO3",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.output;\n\n// Match any markdown link containing a Google Meet URL\nconst match = text.match(/\\[.*?\\]\\((https:\\/\\/meet\\.google\\.com\\/[a-z\\-]+)\\)/);\n\nreturn [\n  {\n    json: {\n      meetLink: match ? match[1] : null\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        200
+      ],
+      "id": "539f03ce-5aff-4928-8f68-519338cb10fc",
+      "name": "Code7"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1JcYZkAhiS9H8VMjvNYNZNpDVl0R-JRWxXWzWkG-WoMM",
+          "mode": "list",
+          "cachedResultName": "MasterSheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JcYZkAhiS9H8VMjvNYNZNpDVl0R-JRWxXWzWkG-WoMM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JcYZkAhiS9H8VMjvNYNZNpDVl0R-JRWxXWzWkG-WoMM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Number": "={{ $('Webhook2').item.json.body.phone }}",
+            "Meet_Link": "={{ $json.meetLink }}"
+          },
+          "matchingColumns": [
+            "Number"
+          ],
+          "schema": [
+            {
+              "id": "First_Name",
+              "displayName": "First_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Last_Name",
+              "displayName": "Last_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Number",
+              "displayName": "Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "campaignID",
+              "displayName": "campaignID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Success",
+              "displayName": "Success",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Call_Requested",
+              "displayName": "Call_Requested",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Requested_Time",
+              "displayName": "Requested_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Respond",
+              "displayName": "Respond",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Meeting_Time",
+              "displayName": "Meeting_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "DNC",
+              "displayName": "DNC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Meet_Link",
+              "displayName": "Meet_Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "meetLink",
+              "displayName": "meetLink",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        120,
+        240
+      ],
+      "id": "541ed51e-6570-47d5-a1bf-4aec67d2ea74",
+      "name": "Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tUpUCo9bvsU2f3I2",
+          "name": "Google Sheets account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://api.vapi.ai/assistant/{{ $('HTTP Request1').item.json.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-language",
+              "value": "en-US,en;q=0.9"
+            },
+            {
+              "name": "authorization",
+              "value": "Bearer 88772fa4-a07e-4d40-80e5-052f5c49fb4b"
+            },
+            {
+              "name": "origin",
+              "value": "https://dashboard.vapi.ai"
+            },
+            {
+              "name": "priority",
+              "value": "u=1, i"
+            },
+            {
+              "name": "referer",
+              "value": "https://dashboard.vapi.ai/"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Chromium\";v=\"136\", \"Google Chrome\";v=\"136\", \"Not.A/Brand\";v=\"99\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "name": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "name": "sec-fetch-site",
+              "value": "same-site"
+            },
+            {
+              "name": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "x-dashboard-version",
+              "value": "71371bdeaded297905c893a95ef84910ba4adc0c"
+            },
+            {
+              "name": "Cookie",
+              "value": "_cfuvid=DCNBEMfVSGTu8fKrHB830bMjm5v5qlYDpLxTRSUzOk0-1746245388360-0.0.1.1-604800000"
+            },
+            {
+              "name": "cookie",
+              "value": "_cfuvid=DCNBEMfVSGTu8fKrHB830bMjm5v5qlYDpLxTRSUzOk0-1746245388360-0.0.1.1-604800000;"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1420,
+        440
+      ],
+      "id": "fbde176c-0519-4a73-bc47-0bf4263c38a1",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "708892c1-4695-4a96-9607-6e9d6065128a",
+              "leftValue": "={{ $json.body.step.toString() }}",
+              "rightValue": "3",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -3440,
+        320
+      ],
+      "id": "5b4f1fe0-a1aa-4c72-b896-634ddd4eb9c7",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "from": "+17076151130",
+        "to": "=+91{{ $('Webhook2').item.json.body.organizationPhone }}",
+        "message": "={{ \n\n  $json.body.step == 1 ? $json.body.email1Body : \n  $json.body.step == 2 ? $json.body.email2Body : \n  $json.body.step == 3 ? $json.body.email3Body : \n  \"Default message\"\n}}",
+        "options": {
+          "statusCallback": ""
+        }
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        -3040,
+        640
+      ],
+      "id": "af1c5e91-9d8e-46f5-a30f-b185c70acb39",
+      "name": "Twilio",
+      "credentials": {
+        "twilioApi": {
+          "id": "wDii1IU7ErDJE3N9",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.step.toString() }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "b0242a4e-cf2b-4f8f-9320-e9ede70fe4e8"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2e3b543a-e1fc-4ef5-9c8c-430de31c294d",
+                    "leftValue": "={{ $json.body.step.toString() }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "fbfa3346-67a1-464e-88df-be1c5c1285a6",
+                    "leftValue": "={{ $json.body.step.toString() }}",
+                    "rightValue": "3",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -3420,
+        620
+      ],
+      "id": "e4305ef2-7b95-4660-bcf5-c6cbfeec0dc4",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://backend.servigo.shop/api/customers/interaction-log",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"instantly_campaign_id\": \"{{ $('Webhook2').item.json.body.campaign_id }}\",\n  \"customerEmail\": \"{{ $('Webhook2').item.json.body.email }}\",\n  \"interactionDetails\": {\n    \"type\": \"call\",\n    \"direction\": \"outbound\",\n    \"channel\": [\n     \"{{ $('HTTP Request46').item.json.phoneCallProvider }}\"\n    ],\n    \"content\": \"{{ $('Code1').item.json.firstmessage }}\",\n    \"sentiment\": \"positive\",\n    \"agent_id\": \"c6f7da8a-00de-45d2-ada8-ffd509628387\",\n    \"interaction_outcome\": \"{{ $('Code16').item.json.result }}\",\n    \"email_subject\": \"{{ $('Webhook2').item.json.body.email3Subject }}\",\n    \"email_sequence_number\": \"{{ $('Webhook2').item.json.body.step }}\",\n    \"recording_url\": \"{{ $('HTTP Request46').item.json.recordingUrl }}\",\n    \"call_duration\": 300,\n    \"call_summary_this_interaction\": \"{{ $('HTTP Request46').item.json.analysis.summary }}\",\n    \"meeting_link_generated\":\"{{ $json.meetLink }}\",\n    \"callback_requested_time_this_interaction\": \"{{ $('Code16').item.json.callback_time }}\"\n  }\n} ",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        80,
+        -60
+      ],
+      "id": "ec3a6b35-93ae-4b48-8cbe-8ffa67396786",
+      "name": "HTTP Request8"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://backend.servigo.shop/api/customers/interaction-log",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"instantly_campaign_id\": \"{{ $('Webhook2').item.json.body.campaign_id }}\",\n  \"customerEmail\": \"{{ $('Webhook2').item.json.body.email }}\",\n  \"interactionDetails\": {\n    \"type\": \"message\",\n    \"direction\": \"outbound\",\n    \"channel\": [\n     \"twillio\"\n    ],\n    \"content\": \"message for coustomer\",\n    \"sentiment\": \"positive\",\n    \"agent_id\": \"c6f7da8a-00de-45d2-ada8-ffd509628387\",\n    \"interaction_outcome\": \"successful\",\n    \"email_subject\": \"{{ $('Webhook2').item.json.body.email3Subject }}\",\n    \"email_sequence_number\": \"{{ $('Webhook2').item.json.body.step }}\",\n \"recording_url\": 0,\n    \"call_duration\": 0,\n    \"call_summary_this_interaction\": 0,\n    \"meeting_link_generated\":0,\n    \"callback_requested_time_this_interaction\": 0\n   \n  }\n} ",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2700,
+        640
+      ],
+      "id": "c054161c-12d9-46c2-a9db-986c792e9cc1",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {
+    "Webhook2": [
+      {
+        "json": {
+          "headers": {
+            "connection": "upgrade",
+            "host": "n8n.servigo.shop",
+            "content-length": "2262",
+            "accept": "application/json, text/plain, */*",
+            "content-type": "application/json",
+            "user-agent": "axios/0.21.4"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "timestamp": "2025-07-18T12:23:14.601Z",
+            "event_type": "email_opened",
+            "workspace": "1890f2b7-535c-47d7-8671-89bbd0092c36",
+            "campaign_id": "cdffa36d-cbd5-45ab-9570-38a8565ed9ec",
+            "unibox_url": null,
+            "campaign_name": "inbound-Call",
+            "email_account": "hi.kiaraq@gmail.com",
+            "lead_email": "piyushyadavyadav24@gmail.com",
+            "email": "piyushyadavyadav24@gmail.com",
+            "phone": null,
+            "website": "http://www.centurionalnabi.com",
+            "campaign": "cdffa36d-cbd5-45ab-9570-38a8565ed9ec",
+            "jobTitle": "Director Sales Department",
+            "lastName": "",
+            "linkedin": "https://www.linkedin.com/in/parth-yadav-54558a175/",
+            "firstName": "Piyush",
+            "email1Body": "Hey Piyush Yadav,\n\nEver wonder what it’d feel like to have a sales rep who works 24/7, never forgets to follow up, and actually enjoys cold outreach?\n\nThat’s exactly what we build at Asia Digitals:\n\n- AI-powered SDRs that send DMs, cold emails, WhatsApps, calls & more — like clockwork\n- Voice agents that handle customer calls, qualify leads, and never sound robotic\n\nGive me 15 mins to walk you through. If you don’t see jaw-dropping potential, I’ll hand you a $1000 AI Readiness Audit — free.\n\nDevendra Mangani  \n+1 (707) 615 1130  \nP.S. First 5 companies get a free call strategy plan — yours if you're fast.",
+            "email2Body": "Hey Piyush Yadav,\n\nImagine an SDR who’s sliding into inboxes, DMs, and call queues — all at once. No burnout. No breaks. Just consistent pipeline-building magic.\n\nLet’s chat for 15? Could be your best meeting this week.\n\nDevendra Mangani  \n+1 (707) 615 1130",
+            "email3Body": "Hey Piyush Yadav,\n\nQuick reminder — our AI agents are already booking meetings and closing leads for founders like you at ENTROPY FFAAVC GENERAL TRADING L.L.C… while they sleep.\n\nOnly 2 free strategy call slots left this week. Want in?\n\nLet’s talk?\n\nDevendra Mangani  \n+1 (707) 615 1130",
+            "pauseUntil": "",
+            "companyName": "ENTROPY FFAAVC GENERAL TRADING L.L.C",
+            "countryCode": "india",
+            "categoryCode": "1",
+            "email1Subject": "Piyush Yadav, what if your best salesperson was an AI?",
+            "email2Subject": "Still thinking about a tireless AI sales rep?",
+            "email3Subject": "Last call: 2 free strategy spots left this week 🔥",
+            "emailProvider": "Google",
+            "personalization": "",
+            "organizationPhone": "9752585348",
+            "step": 3,
+            "variant": 1
+          },
+          "webhookUrl": "https://n8n.servigo.shop/webhook/email-calling-test",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook2": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request45",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request45": {
+      "main": [
+        [
+          {
+            "node": "Wait31",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait31": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request46",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request46": {
+      "main": [
+        [
+          {
+            "node": "Analysise call1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analysise call1": {
+      "main": [
+        [
+          {
+            "node": "Code16",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code16": {
+      "main": [
+        [
+          {
+            "node": "AI Agent15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent15": {
+      "main": [
+        [
+          {
+            "node": "Code7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model15": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent15",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google_Sheets_node1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent15",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google_Calendar_node1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent15",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google_Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code7": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twilio": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a1ba197d-421d-4aa7-8dfe-93e122ca453c",
+  "meta": {
+    "instanceId": "4d22d9a0d5d793dcc1bd68a3d1fbe973774f1451e8830e56fb64251bb44cf9d4"
+  },
+  "id": "Wq2rKoncK9Y41sTa",
+  "tags": []
+}
