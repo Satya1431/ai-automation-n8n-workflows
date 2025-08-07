@@ -34,7 +34,13 @@ An AI-powered workflow that connects **customers** and **local service providers
 - **Webhook + Delay + Conditional Logic Nodes**
 
 > A fully automated, real-time job allocation system — no manual coordination needed.
+## 👤 Customer WhatsApp Flow
 
+![Customer Flow](customer%20flow.jpeg)
+
+## 🤝 Service Provider Flow
+
+![Service Provider Flow](service%20provider%20flow.jpeg)
 ---
 
 ### 📰 2. AI News Scraper & Daily Email Digest
@@ -57,7 +63,7 @@ A scheduled automation that scrapes the latest news in AI and emails a daily sum
 - **Scheduler**
 
 > A personal AI news assistant that delivers relevant updates to your inbox, every day.
-
+![AI News Scrapper](ai%20latest%20news%20scrapper.jpeg)
 ---
 
 ### 📞 3. Cold Email + AI Voice Call Outreach
@@ -80,7 +86,7 @@ An automation flow that combines cold email and voice calling using **OpenAI** a
 - **Webhook + Delay + HTTP Nodes**
 
 > Automate outreach with voice-based personalization and trackable call intelligence — hands-free and smart.
-
+![Cold Email and Call](cold-email-and-call.jpeg)
 ---
 
 ## 🧠 Tools & Integrations Used
